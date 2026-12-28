@@ -17,7 +17,7 @@ class WorldScene extends Phaser.Scene {
     this.add.text(28,56,'WASD / ARROWS · Q SWITCH HERO · E PLAY STALL',{fontFamily:'Arial',fontSize:12,color:'#f6d9ff'});
     this.stalls=[
       ['COSMIC BOWLING',180,260,'Bowling'],['CLOWN KNOCKDOWN',135,350,'Clown'],
-      ['HOOPS & SHOTS',430,260,'Hoops'],['DUCK FISHING',530,360,'Duck'],['TABLETOP PINBALL',650,475,'RingToss']
+      ['HOOPS & SHOTS',430,260,'Hoops'],['DUCK FISHING',530,360,'Duck'],['DARTS & BALLOONS',650,360,'Darts'],['TABLETOP PINBALL',650,475,'RingToss']
     ].map(([name,x,y,scene])=>({name,x,y,scene,marker:this.add.circle(x,y,12,0xffd166).setStrokeStyle(3,0xfff3c4)}));
     this.stalls.forEach(s=>this.add.text(s.x,s.y-25,s.name,{fontFamily:'Arial Black',fontSize:10,color:'#fff4e6',backgroundColor:'#211631',padding:{x:5,y:3}}).setOrigin(.5));
     this.player=this.add.container(400,430); this.shadow=this.add.ellipse(0,19,38,12,0x090711,.6); this.body=this.add.ellipse(0,0,28,38,0x706f9b); this.head=this.add.circle(0,-25,18,0xa8a7d0); this.eyeL=this.add.circle(-7,-27,3,0xffd166); this.eyeR=this.add.circle(7,-27,3,0xffd166); this.player.add([this.shadow,this.body,this.head,this.eyeL,this.eyeR]);
@@ -61,5 +61,11 @@ class Hoops extends Phaser.Scene {
   finish(){if(this.score>=6){state.tokens++;ui.tokens.textContent=state.tokens}state.highScore=Math.max(state.highScore,this.score*100);save();this.time.delayedCall(700,()=>this.scene.start('World'));}
 }
 
-new Phaser.Game({type:Phaser.AUTO,width:800,height:600,parent:'game',backgroundColor:'#17132b',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:[WorldScene,RingToss,Bowling,Clown,Duck,Hoops]});
+class Darts extends Phaser.Scene {
+  constructor(){super('Darts');}
+  create(){this.add.rectangle(400,300,800,600,0x161329);this.add.text(400,42,'DARTS & BALLOONS',{fontFamily:'Arial Black',fontSize:24,color:'#ff9fb2'}).setOrigin(.5);this.add.text(400,75,'CLICK A BALLOON · 3 DARTS · ESC RETURN',{fontFamily:'Arial',fontSize:12,color:'#f6d9ff'}).setOrigin(.5);this.darts=3;this.score=0;this.hud=this.add.text(400,525,'DARTS 3 · SCORE 0',{fontFamily:'Arial Black',fontSize:18,color:'#ffd166'}).setOrigin(.5);for(let i=0;i<12;i++){const x=205+(i%4)*130,y=190+Math.floor(i/4)*105,b=this.add.circle(x,y,27,[0xff6685,0xffd166,0x65d6ff,0x9f8cff][i%4]).setInteractive({useHandCursor:true});b.on('pointerdown',()=>{if(!b.visible||!this.darts)return;this.darts--;this.score+=i%4===0?200:100;b.setVisible(false);this.hud.setText(`DARTS ${this.darts} · SCORE ${this.score}`);if(!this.darts)this.finish()})}this.input.keyboard.on('keydown-ESC',()=>this.scene.start('World'));}
+  finish(){if(this.score>=300){state.tokens++;ui.tokens.textContent=state.tokens}state.highScore=Math.max(state.highScore,this.score);save();this.time.delayedCall(700,()=>this.scene.start('World'));}
+}
+
+new Phaser.Game({type:Phaser.AUTO,width:800,height:600,parent:'game',backgroundColor:'#17132b',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:[WorldScene,RingToss,Bowling,Clown,Duck,Hoops,Darts]});
 document.querySelector('#reset').onclick=()=>location.reload();
