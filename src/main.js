@@ -17,7 +17,7 @@ class WorldScene extends Phaser.Scene {
     this.add.text(28,56,'WASD / ARROWS · Q SWITCH HERO · E PLAY STALL',{fontFamily:'Arial',fontSize:12,color:'#f6d9ff'});
     this.stalls=[
       ['COSMIC BOWLING',180,260,'Bowling'],['CLOWN KNOCKDOWN',135,350,'Clown'],
-      ['HOOPS & SHOTS',430,260,'Hoops'],['DUCK FISHING',530,360,'Duck'],['DARTS & BALLOONS',650,360,'Darts'],['TABLETOP PINBALL',650,475,'RingToss']
+      ['HOOPS & SHOTS',430,260,'Hoops'],['DUCK FISHING',530,360,'Duck'],['DARTS & BALLOONS',650,360,'Darts'],['CANS KNOCKDOWN',250,470,'TargetGame'],['MILK BOTTLE SMASH',430,500,'TargetGame'],['TABLETOP PINBALL',650,475,'TargetGame']
     ].map(([name,x,y,scene])=>({name,x,y,scene,marker:this.add.circle(x,y,12,0xffd166).setStrokeStyle(3,0xfff3c4)}));
     this.stalls.forEach(s=>this.add.text(s.x,s.y-25,s.name,{fontFamily:'Arial Black',fontSize:10,color:'#fff4e6',backgroundColor:'#211631',padding:{x:5,y:3}}).setOrigin(.5));
     this.player=this.add.container(400,430); this.shadow=this.add.ellipse(0,19,38,12,0x090711,.6); this.body=this.add.ellipse(0,0,28,38,0x706f9b); this.head=this.add.circle(0,-25,18,0xa8a7d0); this.eyeL=this.add.circle(-7,-27,3,0xffd166); this.eyeR=this.add.circle(7,-27,3,0xffd166); this.player.add([this.shadow,this.body,this.head,this.eyeL,this.eyeR]);
@@ -28,7 +28,7 @@ class WorldScene extends Phaser.Scene {
     if(dx||dy){this.player.x=Phaser.Math.Clamp(this.player.x+dx*3,70,730);this.player.y=Phaser.Math.Clamp(this.player.y+dy*3,130,530);}
     if(Phaser.Input.Keyboard.JustDown(k.Q)){state.pet=state.pet==='CAT'?'DOG':'CAT';save();const dog=state.pet==='DOG';this.body.fillColor=dog?0xa9663e:0x706f9b;this.head.fillColor=dog?0xd18a51:0xa8a7d0;}
     const near=this.stalls.find(s=>Phaser.Math.Distance.Between(this.player.x,this.player.y,s.x,s.y)<58);this.prompt.setText(near?`E · PLAY ${near.name}`:'Explore the midway');
-    if(near&&Phaser.Input.Keyboard.JustDown(k.E))this.scene.start(near.scene);
+    if(near&&Phaser.Input.Keyboard.JustDown(k.E))this.scene.start(near.scene,{title:near.name});
   }
 }
 
@@ -67,5 +67,12 @@ class Darts extends Phaser.Scene {
   finish(){if(this.score>=300){state.tokens++;ui.tokens.textContent=state.tokens}state.highScore=Math.max(state.highScore,this.score);save();this.time.delayedCall(700,()=>this.scene.start('World'));}
 }
 
-new Phaser.Game({type:Phaser.AUTO,width:800,height:600,parent:'game',backgroundColor:'#17132b',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:[WorldScene,RingToss,Bowling,Clown,Duck,Hoops,Darts]});
+class TargetGame extends Phaser.Scene {
+  constructor(){super('TargetGame');}
+  init(data){this.title=data.title||'TABLETOP PINBALL';}
+  create(){this.add.rectangle(400,300,800,600,0x181321);this.add.text(400,42,this.title,{fontFamily:'Arial Black',fontSize:23,color:'#ffd166'}).setOrigin(.5);this.add.text(400,75,'CLICK TARGETS · 3 BALLS · ESC RETURN',{fontFamily:'Arial',fontSize:12,color:'#f6d9ff'}).setOrigin(.5);this.balls=3;this.score=0;this.hud=this.add.text(400,525,'BALLS 3 · SCORE 0',{fontFamily:'Arial Black',fontSize:18,color:'#ffd166'}).setOrigin(.5);for(let i=0;i<9;i++){const x=220+(i%3)*180,y=190+Math.floor(i/3)*100,target=this.add.circle(x,y,34,[0xff6685,0xffd166,0x65d6ff][i%3]).setInteractive({useHandCursor:true});this.add.circle(x-10,y-6,4,0x241630);this.add.circle(x+10,y-6,4,0x241630);target.on('pointerdown',()=>{if(!target.visible||!this.balls)return;this.balls--;this.score+=i%3===0?300:150;target.setVisible(false);this.hud.setText(`BALLS ${this.balls} · SCORE ${this.score}`);if(!this.balls)this.finish()})}this.input.keyboard.on('keydown-ESC',()=>this.scene.start('World'));}
+  finish(){if(this.score>=450){state.tokens++;ui.tokens.textContent=state.tokens}state.highScore=Math.max(state.highScore,this.score);save();this.time.delayedCall(700,()=>this.scene.start('World'));}
+}
+
+new Phaser.Game({type:Phaser.AUTO,width:800,height:600,parent:'game',backgroundColor:'#17132b',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:[WorldScene,RingToss,Bowling,Clown,Duck,Hoops,Darts,TargetGame]});
 document.querySelector('#reset').onclick=()=>location.reload();
