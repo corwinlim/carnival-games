@@ -7,9 +7,9 @@ const ui = { tokens: document.querySelector('#tokens'), score: document.querySel
 ui.tokens.textContent = state.tokens;
 const save = () => localStorage.setItem(saveKey, JSON.stringify(state));
 function stallBackdrop(scene, key, title, tip){
-  const bg=scene.add.image(400,300,key).setDisplaySize(800,600).setAlpha(.48).setDepth(-2);
-  scene.add.rectangle(400,300,800,600,0x0b0b18,.48).setDepth(-1);
-  scene.add.text(28,108,title,{fontFamily:'Arial Black',fontSize:16,color:'#ffd166',backgroundColor:'#171021',padding:{x:10,y:6}});
+  const bg=scene.add.image(400,300,key).setDisplaySize(800,600).setAlpha(.22).setDepth(10);
+  scene.add.rectangle(400,300,800,600,0x0b0b18,.16).setDepth(11);
+  scene.add.text(28,108,title,{fontFamily:'Arial Black',fontSize:16,color:'#ffd166',backgroundColor:'#171021',padding:{x:10,y:6}}).setDepth(12);
   const hint=document.querySelector('.hint'); if(hint) hint.textContent=`TIP · ${tip}`;
   return bg;
 }
@@ -82,6 +82,6 @@ class TargetGame extends Phaser.Scene {
 }
 
 const game=new Phaser.Game({type:Phaser.AUTO,width:800,height:600,parent:'game',backgroundColor:'#17132b',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:[WorldScene,RingToss,Bowling,Clown,Duck,Hoops,Darts,TargetGame]});
-const artByScene={RingToss:['bg_rings','RING TOSS','Drag toward the glowing bottles.'],Bowling:['bg_bowling','COSMIC BOWLING','Click to roll the cosmic ball.'],Clown:['bg_clown','KNOCK DOWN THE CLOWNS','Click the cursed clowns.'],Duck:['bg_duck','DUCK FISHING','Hook golden ducks for bonus points.'],Hoops:['bg_hoops','HOOPS & SHOTS','Sink the shots before the buzzer.'],Darts:['bg_darts','DARTS & BALLOONS','Pop the neon balloons.'],TargetGame:['bg_pinball','TARGET CHALLENGE','Hit every target before time runs out.']};
-const dressed=new WeakSet();setInterval(()=>{const scene=game.scene.getScenes(true)[0];if(scene&&!dressed.has(scene)&&artByScene[scene.scene.key]&&scene.add){const [key,title,tip]=artByScene[scene.scene.key];stallBackdrop(scene,key,title,tip);dressed.add(scene);}},120);
+const artByScene={RingToss:['bg_hoops','RING TOSS','Drag toward the glowing bottles.'],Bowling:['bg_bowling','COSMIC BOWLING','Click to roll the cosmic ball.'],Clown:['bg_clown','KNOCK DOWN THE CLOWNS','Click the cursed clowns.'],Duck:['bg_duck','DUCK FISHING','Hook golden ducks for bonus points.'],Hoops:['bg_hoops','HOOPS & SHOTS','Sink the shots before the buzzer.'],Darts:['bg_darts','DARTS & BALLOONS','Pop the neon balloons.']};
+const dressed=new WeakSet();setInterval(()=>{const scene=game.scene.getScenes(true)[0];if(scene&&!dressed.has(scene)&&scene.add){let art=artByScene[scene.scene.key];if(scene.scene.key==='TargetGame'){const t=scene.title||'';const key=t.includes('CANS')?'bg_cans':t.includes('MILK')?'bg_milk':'bg_pinball';art=[key,t,'Click targets before the challenge runs out.'];}if(art){stallBackdrop(scene,...art);dressed.add(scene);}}},120);
 document.querySelector('#reset').onclick=()=>location.reload();
