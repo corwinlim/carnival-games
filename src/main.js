@@ -18,7 +18,7 @@ function stallBackdrop(scene, key, title, tip){
 
 class WorldScene extends Phaser.Scene {
   constructor(){ super('World'); }
-  preload(){ this.load.image('map', '/assets/carnival-map.jpeg'); [['hoops','basketball-stall'],['threepoint','three-point-stall'],['bowling','bowling-stall'],['clown','clown-stall'],['duck','duck-stall'],['darts','darts-stall'],['cans','cans-stall'],['milk','milk-stall'],['pinball','pinball-stall']].forEach(([key,file])=>this.load.image(`bg_${key}`,`/assets/${file}.jpeg`)); }
+  preload(){ this.load.image('map', '/assets/carnival-map.jpeg'); this.load.image('hero_cat','/assets/player-cat.jpeg'); this.load.image('hero_dog','/assets/player-dog.jpeg'); [['hoops','basketball-stall'],['threepoint','three-point-stall'],['bowling','bowling-stall'],['clown','clown-stall'],['duck','duck-stall'],['darts','darts-stall'],['cans','cans-stall'],['milk','milk-stall'],['pinball','pinball-stall']].forEach(([key,file])=>this.load.image(`bg_${key}`,`/assets/${file}.jpeg`)); }
   create(){
     this.add.image(400,300,'map').setDisplaySize(800,600).setAlpha(.82);
     this.add.rectangle(400,300,800,600,0x0d1220,.22);
@@ -29,13 +29,13 @@ class WorldScene extends Phaser.Scene {
       ['RING TOSS',300,210,'RingToss'],['HOOPS & SHOTS',430,260,'Hoops'],['DUCK FISHING',530,360,'Duck'],['DARTS & BALLOONS',650,360,'Darts'],['CANS KNOCKDOWN',250,470,'TargetGame'],['MILK BOTTLE SMASH',430,500,'TargetGame'],['TABLETOP PINBALL',650,475,'TargetGame'],['3-POINT SHOOTOUT',700,240,'TargetGame']
     ].map(([name,x,y,scene])=>({name,x,y,scene,marker:this.add.circle(x,y,12,0xffd166).setStrokeStyle(3,0xfff3c4)}));
     this.stalls.forEach(s=>this.add.text(s.x,s.y-25,s.name,{fontFamily:'Arial Black',fontSize:10,color:'#fff4e6',backgroundColor:'#211631',padding:{x:5,y:3}}).setOrigin(.5));
-    this.player=this.add.container(400,430); this.shadow=this.add.ellipse(0,19,38,12,0x090711,.6); this.body=this.add.ellipse(0,0,28,38,0x706f9b); this.head=this.add.circle(0,-25,18,0xa8a7d0); this.eyeL=this.add.circle(-7,-27,3,0xffd166); this.eyeR=this.add.circle(7,-27,3,0xffd166); this.player.add([this.shadow,this.body,this.head,this.eyeL,this.eyeR]);
+    this.player=this.add.container(400,430); this.shadow=this.add.ellipse(0,31,38,12,0x090711,.6); this.avatar=this.add.image(0,-8,'hero_cat').setCrop(20,150,250,650).setDisplaySize(48,82); this.player.add([this.shadow,this.avatar]);
     this.keys=this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,Q,E'); this.prompt=this.add.text(400,560,'Explore the midway',{fontFamily:'Arial Black',fontSize:16,color:'#ffd166',backgroundColor:'#171021',padding:{x:12,y:8}}).setOrigin(.5);
   }
   update(){
     const k=this.keys, dx=(k.D.isDown||k.RIGHT.isDown?1:0)-(k.A.isDown||k.LEFT.isDown?1:0), dy=(k.S.isDown||k.DOWN.isDown?1:0)-(k.W.isDown||k.UP.isDown?1:0);
     if(dx||dy){this.player.x=Phaser.Math.Clamp(this.player.x+dx*3,70,730);this.player.y=Phaser.Math.Clamp(this.player.y+dy*3,130,530);}
-    if(Phaser.Input.Keyboard.JustDown(k.Q)){state.pet=state.pet==='CAT'?'DOG':'CAT';save();const dog=state.pet==='DOG';this.body.fillColor=dog?0xa9663e:0x706f9b;this.head.fillColor=dog?0xd18a51:0xa8a7d0;}
+    if(Phaser.Input.Keyboard.JustDown(k.Q)){state.pet=state.pet==='CAT'?'DOG':'CAT';save();this.avatar.setTexture(state.pet==='DOG'?'hero_dog':'hero_cat');}
     const near=this.stalls.find(s=>Phaser.Math.Distance.Between(this.player.x,this.player.y,s.x,s.y)<58);this.prompt.setText(near?`E · PLAY ${near.name}`:'Explore the midway');
     if(near&&Phaser.Input.Keyboard.JustDown(k.E))this.scene.start(near.scene,{title:near.name});
   }
