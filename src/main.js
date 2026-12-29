@@ -66,7 +66,30 @@ class Duck extends Phaser.Scene {
 
 class Hoops extends Phaser.Scene {
   constructor(){super('Hoops');}
-  create(){this.add.rectangle(400,300,800,600,0x24160f);this.add.text(400,42,'HOOPS & SHOTS',{fontFamily:'Arial Black',fontSize:24,color:'#ffb15c'}).setOrigin(.5);this.add.text(400,75,'CLICK THE HOOP · 5 SHOTS · ESC RETURN',{fontFamily:'Arial',fontSize:12,color:'#f6d9ff'}).setOrigin(.5);this.add.rectangle(400,360,430,260,0x6b3820).setStrokeStyle(5,0xd58b46);this.add.rectangle(400,170,360,95,0x321b2b).setStrokeStyle(3,0xffc875);this.add.arc(400,230,52,0,Math.PI,true,0xffc875,8);this.add.line(0,0,350,230,450,230,0xffc875,1).setLineWidth(4);this.shots=5;this.score=0;this.ball=this.add.circle(400,520,19,0xd56d36).setStrokeStyle(3,0xffd596);this.hud=this.add.text(400,545,'SHOTS 5 · SCORE 0',{fontFamily:'Arial Black',fontSize:18,color:'#ffd166'}).setOrigin(.5);this.input.keyboard.on('keydown-ESC',()=>this.scene.start('World'));this.input.on('pointerdown',p=>{if(!this.shots)return;this.shots--;const offset=Phaser.Math.Clamp((p.x-400)*.4,-115,115),made=Math.abs(offset)<90;this.tweens.add({targets:this.ball,x:400+offset,y:190,duration:600,ease:'Cubic.easeOut',onComplete:()=>{if(made)this.score+=Math.random()>.25?2:3;this.hud.setText(`SHOTS ${this.shots} · SCORE ${this.score}`);this.time.delayedCall(450,()=>{if(this.shots)this.ball.setPosition(400,520);else this.finish()})}})})}
+  create(){
+    this.add.rectangle(400,300,800,600,0x24160f);
+    this.add.text(400,42,'HOOPS & SHOTS',{fontFamily:'Arial Black',fontSize:24,color:'#ffb15c'}).setOrigin(.5);
+    this.add.text(400,75,'DRAG BACK · RELEASE TO SHOOT · ESC RETURN',{fontFamily:'Arial',fontSize:12,color:'#f6d9ff'}).setOrigin(.5);
+    this.shots=3; this.score=0; this.combo=0; this.flight=false; this.aiming=false;
+    this.hud=this.add.text(400,545,'BALLS 3 · SCORE 0 · COMBO 0',{fontFamily:'Arial Black',fontSize:16,color:'#ffd166'}).setOrigin(.5).setDepth(20);
+    this.trajectory=this.add.graphics().setDepth(19);
+    this.ball=this.add.circle(400,500,19,0xd56d36).setStrokeStyle(3,0xffd596).setDepth(20);
+    this.physics.add.existing(this.ball); this.ball.body.setCircle(19); this.ball.body.setBounce(.65); this.ball.body.setCollideWorldBounds(true); this.ball.body.onWorldBounds=true; this.ball.body.setAllowGravity(false);
+    this.home={x:400,y:500};
+    this.hoops=[{x:220,y:300,value:3},{x:340,y:300,value:2},{x:460,y:300,value:2},{x:580,y:300,value:3}];
+    this.rims=this.hoops.map(h=>{const rim=this.add.rectangle(h.x,h.y,62,10,0xff9b45,.01);this.physics.add.existing(rim,true);return rim;});
+    this.backboards=this.hoops.map(h=>{const board=this.add.rectangle(h.x,h.y-42,80,70,0xffffff,.01);this.physics.add.existing(board,true);return board;});
+    this.input.keyboard.on('keydown-ESC',()=>this.scene.start('World'));
+    this.input.on('pointerdown',p=>{if(this.flight||!this.shots||Phaser.Math.Distance.Between(p.x,p.y,this.ball.x,this.ball.y)>35)return;this.aiming=true;this.trajectory.clear();});
+    this.input.on('pointermove',p=>{if(!this.aiming)return;this.drawAim(p);});
+    this.input.on('pointerup',p=>{if(!this.aiming)return;this.aiming=false;this.trajectory.clear();this.shoot(p);});
+    this.physics.add.collider(this.ball,this.rims,this.rimBounce,null,this); this.physics.add.collider(this.ball,this.backboards,null,null,this);
+  }
+  drawAim(p){const dx=this.home.x-p.x,dy=this.home.y-p.y, power=Phaser.Math.Clamp(Math.hypot(dx,dy),20,180), scale=power/Math.max(1,Math.hypot(dx,dy)), vx=dx*scale*4,vy=dy*scale*4;this.trajectory.clear();this.trajectory.lineStyle(2,0xffd166,.7);for(let t=0;t<1.2;t+=.12){const x=this.home.x+vx*t,y=this.home.y+vy*t+450*t*t/2;this.trajectory.strokeCircle(x,y,3);}}
+  shoot(p){const dx=this.home.x-p.x,dy=this.home.y-p.y,dist=Phaser.Math.Clamp(Math.hypot(dx,dy),25,180),power=dist*4;this.shots--;this.flight=true;this.ball.body.setAllowGravity(true);this.ball.body.setVelocity(dx/dist*power,dy/dist*power);this.hud.setText(`BALLS ${this.shots} · SCORE ${this.score} · COMBO ${this.combo}`);}
+  rimBounce(ball,rim){if(ball.body.velocity.y<0)return;ball.body.velocity.y*=-.65;ball.body.velocity.x*=.8;}
+  update(){if(!this.flight)return;this.ball.rotation+=this.ball.body.velocity.x*.003;for(const hoop of this.hoops){const crossed=this.ball.y>=hoop.y-4&&this.ball.y<=hoop.y+22&&this.ball.body.velocity.y>0&&Math.abs(this.ball.x-hoop.x)<28;if(crossed&&!this.ball.scoredThisFlight){this.ball.scoredThisFlight=true;this.score+=hoop.value;this.combo++;this.ball.setScale(1.18);this.hud.setText(`BALLS ${this.shots} · SCORE ${this.score} · COMBO ${this.combo}`);this.tweens.add({targets:this.ball,scale:1,duration:180});}}if(this.ball.y>590||this.ball.x<0||this.ball.x>800){this.resetBall();}}
+  resetBall(){this.flight=false;this.ball.scoredThisFlight=false;this.ball.body.setAllowGravity(false);this.ball.body.setVelocity(0,0);this.ball.setPosition(this.home.x,this.home.y);if(!this.shots)this.finish();}
   finish(){if(this.score>=6){state.tokens++;ui.tokens.textContent=state.tokens}state.highScore=Math.max(state.highScore,this.score*100);save();this.time.delayedCall(700,()=>this.scene.start('World'));}
 }
 
@@ -83,7 +106,7 @@ class TargetGame extends Phaser.Scene {
   finish(){if(this.score>=450){state.tokens++;ui.tokens.textContent=state.tokens}state.highScore=Math.max(state.highScore,this.score);save();this.time.delayedCall(700,()=>this.scene.start('World'));}
 }
 
-const game=new Phaser.Game({type:Phaser.AUTO,width:800,height:600,parent:'game',backgroundColor:'#17132b',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:[WorldScene,RingToss,Bowling,Clown,Duck,Hoops,Darts,TargetGame]});
+const game=new Phaser.Game({type:Phaser.AUTO,width:800,height:600,parent:'game',backgroundColor:'#17132b',physics:{default:'arcade',arcade:{gravity:{y:900},debug:false}},scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:[WorldScene,RingToss,Bowling,Clown,Duck,Hoops,Darts,TargetGame]});
 const artByScene={RingToss:['bg_hoops','RING TOSS','Drag toward the glowing bottles.'],Bowling:['bg_bowling','COSMIC BOWLING','Click to roll the cosmic ball.'],Clown:['bg_clown','KNOCK DOWN THE CLOWNS','Click the cursed clowns.'],Duck:['bg_duck','DUCK FISHING','Hook golden ducks for bonus points.'],Hoops:['bg_hoops','HOOPS & SHOTS','Sink the shots before the buzzer.'],Darts:['bg_darts','DARTS & BALLOONS','Pop the neon balloons.']};
 const dressed=new WeakSet();setInterval(()=>{const scene=game.scene.getScenes(true)[0];if(scene&&!dressed.has(scene)&&scene.add){let art=artByScene[scene.scene.key];if(scene.scene.key==='TargetGame'){const t=scene.title||'';const key=t.includes('CANS')?'bg_cans':t.includes('MILK')?'bg_milk':t.includes('3-POINT')?'bg_threepoint':'bg_pinball';art=[key,t,'Click targets before the challenge runs out.'];}if(art){stallBackdrop(scene,...art);dressed.add(scene);}}},120);
 document.querySelector('#reset').onclick=()=>location.reload();
