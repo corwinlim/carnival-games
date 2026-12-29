@@ -5,6 +5,8 @@ const saveKey = 'moonlight-carnival-v1';
 const state = JSON.parse(localStorage.getItem(saveKey) || '{"tokens":5,"highScore":0,"pet":"CAT"}');
 const ui = { tokens: document.querySelector('#tokens'), score: document.querySelector('#score'), round: document.querySelector('#round') };
 ui.tokens.textContent = state.tokens;
+const subtitle=document.querySelector('.subtitle'); if(subtitle) subtitle.textContent='Explore the corrupted midway. Master every carnival challenge.';
+document.querySelectorAll('.asset-grid small').forEach(el=>{if(el.textContent.trim()==='Coming next')el.textContent='Playable stall'});
 const save = () => localStorage.setItem(saveKey, JSON.stringify(state));
 function stallBackdrop(scene, key, title, tip){
   const bg=scene.add.image(400,300,key).setDisplaySize(800,600).setAlpha(.22).setDepth(10);
@@ -16,7 +18,7 @@ function stallBackdrop(scene, key, title, tip){
 
 class WorldScene extends Phaser.Scene {
   constructor(){ super('World'); }
-  preload(){ this.load.image('map', '/assets/carnival-map.jpeg'); [['hoops','basketball-stall'],['bowling','bowling-stall'],['clown','clown-stall'],['duck','duck-stall'],['darts','darts-stall'],['cans','cans-stall'],['milk','milk-stall'],['pinball','pinball-stall']].forEach(([key,file])=>this.load.image(`bg_${key}`,`/assets/${file}.jpeg`)); }
+  preload(){ this.load.image('map', '/assets/carnival-map.jpeg'); [['hoops','basketball-stall'],['threepoint','three-point-stall'],['bowling','bowling-stall'],['clown','clown-stall'],['duck','duck-stall'],['darts','darts-stall'],['cans','cans-stall'],['milk','milk-stall'],['pinball','pinball-stall']].forEach(([key,file])=>this.load.image(`bg_${key}`,`/assets/${file}.jpeg`)); }
   create(){
     this.add.image(400,300,'map').setDisplaySize(800,600).setAlpha(.82);
     this.add.rectangle(400,300,800,600,0x0d1220,.22);
@@ -24,7 +26,7 @@ class WorldScene extends Phaser.Scene {
     this.add.text(28,56,'WASD / ARROWS · Q SWITCH HERO · E PLAY STALL',{fontFamily:'Arial',fontSize:12,color:'#f6d9ff'});
     this.stalls=[
       ['COSMIC BOWLING',180,260,'Bowling'],['CLOWN KNOCKDOWN',135,350,'Clown'],
-      ['HOOPS & SHOTS',430,260,'Hoops'],['DUCK FISHING',530,360,'Duck'],['DARTS & BALLOONS',650,360,'Darts'],['CANS KNOCKDOWN',250,470,'TargetGame'],['MILK BOTTLE SMASH',430,500,'TargetGame'],['TABLETOP PINBALL',650,475,'TargetGame']
+      ['RING TOSS',300,210,'RingToss'],['HOOPS & SHOTS',430,260,'Hoops'],['DUCK FISHING',530,360,'Duck'],['DARTS & BALLOONS',650,360,'Darts'],['CANS KNOCKDOWN',250,470,'TargetGame'],['MILK BOTTLE SMASH',430,500,'TargetGame'],['TABLETOP PINBALL',650,475,'TargetGame'],['3-POINT SHOOTOUT',700,240,'TargetGame']
     ].map(([name,x,y,scene])=>({name,x,y,scene,marker:this.add.circle(x,y,12,0xffd166).setStrokeStyle(3,0xfff3c4)}));
     this.stalls.forEach(s=>this.add.text(s.x,s.y-25,s.name,{fontFamily:'Arial Black',fontSize:10,color:'#fff4e6',backgroundColor:'#211631',padding:{x:5,y:3}}).setOrigin(.5));
     this.player=this.add.container(400,430); this.shadow=this.add.ellipse(0,19,38,12,0x090711,.6); this.body=this.add.ellipse(0,0,28,38,0x706f9b); this.head=this.add.circle(0,-25,18,0xa8a7d0); this.eyeL=this.add.circle(-7,-27,3,0xffd166); this.eyeR=this.add.circle(7,-27,3,0xffd166); this.player.add([this.shadow,this.body,this.head,this.eyeL,this.eyeR]);
@@ -83,5 +85,5 @@ class TargetGame extends Phaser.Scene {
 
 const game=new Phaser.Game({type:Phaser.AUTO,width:800,height:600,parent:'game',backgroundColor:'#17132b',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:[WorldScene,RingToss,Bowling,Clown,Duck,Hoops,Darts,TargetGame]});
 const artByScene={RingToss:['bg_hoops','RING TOSS','Drag toward the glowing bottles.'],Bowling:['bg_bowling','COSMIC BOWLING','Click to roll the cosmic ball.'],Clown:['bg_clown','KNOCK DOWN THE CLOWNS','Click the cursed clowns.'],Duck:['bg_duck','DUCK FISHING','Hook golden ducks for bonus points.'],Hoops:['bg_hoops','HOOPS & SHOTS','Sink the shots before the buzzer.'],Darts:['bg_darts','DARTS & BALLOONS','Pop the neon balloons.']};
-const dressed=new WeakSet();setInterval(()=>{const scene=game.scene.getScenes(true)[0];if(scene&&!dressed.has(scene)&&scene.add){let art=artByScene[scene.scene.key];if(scene.scene.key==='TargetGame'){const t=scene.title||'';const key=t.includes('CANS')?'bg_cans':t.includes('MILK')?'bg_milk':'bg_pinball';art=[key,t,'Click targets before the challenge runs out.'];}if(art){stallBackdrop(scene,...art);dressed.add(scene);}}},120);
+const dressed=new WeakSet();setInterval(()=>{const scene=game.scene.getScenes(true)[0];if(scene&&!dressed.has(scene)&&scene.add){let art=artByScene[scene.scene.key];if(scene.scene.key==='TargetGame'){const t=scene.title||'';const key=t.includes('CANS')?'bg_cans':t.includes('MILK')?'bg_milk':t.includes('3-POINT')?'bg_threepoint':'bg_pinball';art=[key,t,'Click targets before the challenge runs out.'];}if(art){stallBackdrop(scene,...art);dressed.add(scene);}}},120);
 document.querySelector('#reset').onclick=()=>location.reload();
