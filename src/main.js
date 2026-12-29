@@ -8,6 +8,24 @@ ui.tokens.textContent = state.tokens;
 const subtitle=document.querySelector('.subtitle'); if(subtitle) subtitle.textContent='Explore the corrupted midway. Master every carnival challenge.';
 document.querySelectorAll('.asset-grid small').forEach(el=>{if(el.textContent.trim()==='Coming next')el.textContent='Playable stall'});
 const save = () => localStorage.setItem(saveKey, JSON.stringify(state));
+const relayPublicKey='gr_pub_RNH1VDzQdC0cKBYH8reLANW2';
+let relayRoom=null;
+async function connectMultiplayer(){
+  const button=document.querySelector('#multiplayer'); const status=document.querySelector('#relay-status');
+  if(button)button.disabled=true; if(status)status.textContent='Connecting to carnival room…';
+  try{
+    if(!window.GameRelay){await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://gamerelay.io/sdk/v0/gamerelay.js';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});}
+    const relay=await window.GameRelay.connect({publicKey:relayPublicKey});
+    relayRoom=(await relay.joinInvite().catch(()=>null))||await relay.quickMatch({maxPlayers:6});
+    history.replaceState(null,'',relayRoom.inviteUrl());
+    if(status)status.textContent=`ROOM ${relayRoom.code} · Share this page to invite players`;
+    if(button){button.textContent='ROOM READY · COPY LINK';button.disabled=false;button.onclick=async()=>{await navigator.clipboard?.writeText(location.href);if(status)status.textContent='INVITE LINK COPIED';};}
+    relayRoom.on('closed',()=>{if(status)status.textContent='ROOM CLOSED · RELOAD TO RECONNECT';});
+  }catch(error){if(status)status.textContent=`MULTIPLAYER UNAVAILABLE · ${error.message||'TRY AGAIN'}`;if(button){button.disabled=false;button.textContent='PLAY WITH FRIENDS';}}
+}
+const multiplayerButton=document.createElement('button'); multiplayerButton.id='multiplayer'; multiplayerButton.textContent='PLAY WITH FRIENDS'; multiplayerButton.onclick=connectMultiplayer;
+const relayStatus=document.createElement('div'); relayStatus.id='relay-status'; relayStatus.className='relay-status'; relayStatus.textContent='Single-player ready';
+const asidePanel=document.querySelector('aside'); if(asidePanel){asidePanel.append(multiplayerButton,relayStatus);}
 function stallBackdrop(scene, key, title, tip){
   const bg=scene.add.image(400,300,key).setDisplaySize(800,600).setAlpha(.92).setDepth(10);
   scene.add.text(28,108,title,{fontFamily:'Arial Black',fontSize:16,color:'#ffd166',backgroundColor:'#171021',padding:{x:10,y:6}}).setDepth(12);
