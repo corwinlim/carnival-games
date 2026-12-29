@@ -9,10 +9,16 @@ const subtitle=document.querySelector('.subtitle'); if(subtitle) subtitle.textCo
 document.querySelectorAll('.asset-grid small').forEach(el=>{if(el.textContent.trim()==='Coming next')el.textContent='Playable stall'});
 const save = () => localStorage.setItem(saveKey, JSON.stringify(state));
 function stallBackdrop(scene, key, title, tip){
-  const bg=scene.add.image(400,300,key).setDisplaySize(800,600).setAlpha(.22).setDepth(10);
-  scene.add.rectangle(400,300,800,600,0x0b0b18,.16).setDepth(11);
+  const bg=scene.add.image(400,300,key).setDisplaySize(800,600).setAlpha(.92).setDepth(10);
   scene.add.text(28,108,title,{fontFamily:'Arial Black',fontSize:16,color:'#ffd166',backgroundColor:'#171021',padding:{x:10,y:6}}).setDepth(12);
-  const hint=document.querySelector('.hint'); if(hint) hint.textContent=`TIP · ${tip}`;
+  const side=document.querySelector('aside');
+  if(side&&scene.scene.key==='Hoops'){
+    const label=side.querySelector('.eyebrow'); const heading=side.querySelector('h2'); const copy=side.querySelector('p:not(.eyebrow)'); const hint=side.querySelector('.hint');
+    if(label) label.textContent='HOOPS & SHOTS'; if(heading) heading.textContent='Shoot the hoops.';
+    if(copy) copy.textContent='Drag from the launch pad toward a hoop. Land three shots to win a token.';
+    if(hint) hint.textContent='TIP · Drag toward a hoop and release. Bank shots count!';
+    if(!side.querySelector('#balls')){const row=document.createElement('div');row.className='stat';row.innerHTML='<span>BALLS</span><b id="balls">3</b>';const target=side.querySelector('.hint');if(target) side.insertBefore(row,target);}
+  } else { const hint=document.querySelector('.hint'); if(hint) hint.textContent=`TIP · ${tip}`; }
   return bg;
 }
 
@@ -37,7 +43,7 @@ class WorldScene extends Phaser.Scene {
     if(dx||dy){this.player.x=Phaser.Math.Clamp(this.player.x+dx*3,70,730);this.player.y=Phaser.Math.Clamp(this.player.y+dy*3,130,530);}
     if(Phaser.Input.Keyboard.JustDown(k.Q)){state.pet=state.pet==='CAT'?'DOG':'CAT';save();this.avatar.setTexture(state.pet==='DOG'?'hero_dog':'hero_cat');}
     const near=this.stalls.find(s=>Phaser.Math.Distance.Between(this.player.x,this.player.y,s.x,s.y)<58);this.prompt.setText(near?`E · PLAY ${near.name}`:'Explore the midway');
-    if(near&&Phaser.Input.Keyboard.JustDown(k.E))this.scene.start(near.scene,{title:near.name});
+    if(near&&Phaser.Input.Keyboard.JustDown(k.E))this.scene.start(near.scene,{title:near.name,role:state.pet.toLowerCase()});
   }
 }
 
@@ -66,9 +72,8 @@ class Duck extends Phaser.Scene {
 
 class Hoops extends Phaser.Scene {
   constructor(){super('Hoops');}
+  init(data){this.role=data?.role||state.pet.toLowerCase();}
   create(){
-    this.add.rectangle(400,300,800,600,0x24160f);
-    this.add.text(400,42,'HOOPS & SHOTS',{fontFamily:'Arial Black',fontSize:24,color:'#ffb15c'}).setOrigin(.5);
     this.add.text(400,75,'DRAG BACK · RELEASE TO SHOOT · ESC RETURN',{fontFamily:'Arial',fontSize:12,color:'#f6d9ff'}).setOrigin(.5);
     this.shots=3; this.score=0; this.combo=0; this.flight=false; this.aiming=false;
     this.hud=this.add.text(400,545,'BALLS 3 · SCORE 0 · COMBO 0',{fontFamily:'Arial Black',fontSize:16,color:'#ffd166'}).setOrigin(.5).setDepth(20);
@@ -76,6 +81,7 @@ class Hoops extends Phaser.Scene {
     this.ball=this.add.circle(400,500,19,0xd56d36).setStrokeStyle(3,0xffd596).setDepth(20);
     this.physics.add.existing(this.ball); this.ball.body.setCircle(19); this.ball.body.setBounce(.65); this.ball.body.setCollideWorldBounds(true); this.ball.body.onWorldBounds=true; this.ball.body.setAllowGravity(false);
     this.home={x:400,y:500};
+    this.ballStack=[0,1,2].map(i=>this.add.circle(365+i*35,470,13,0xd56d36).setStrokeStyle(2,0xffd596).setDepth(18));
     this.hoops=[{x:220,y:300,value:3},{x:340,y:300,value:2},{x:460,y:300,value:2},{x:580,y:300,value:3}];
     this.rims=this.hoops.map(h=>{const rim=this.add.rectangle(h.x,h.y,62,10,0xff9b45,.01);this.physics.add.existing(rim,true);return rim;});
     this.backboards=this.hoops.map(h=>{const board=this.add.rectangle(h.x,h.y-42,80,70,0xffffff,.01);this.physics.add.existing(board,true);return board;});
@@ -86,9 +92,9 @@ class Hoops extends Phaser.Scene {
     this.physics.add.collider(this.ball,this.rims,this.rimBounce,null,this); this.physics.add.collider(this.ball,this.backboards,null,null,this);
   }
   drawAim(p){const dx=this.home.x-p.x,dy=this.home.y-p.y, power=Phaser.Math.Clamp(Math.hypot(dx,dy),20,180), scale=power/Math.max(1,Math.hypot(dx,dy)), vx=dx*scale*4,vy=dy*scale*4;this.trajectory.clear();this.trajectory.lineStyle(2,0xffd166,.7);for(let t=0;t<1.2;t+=.12){const x=this.home.x+vx*t,y=this.home.y+vy*t+450*t*t/2;this.trajectory.strokeCircle(x,y,3);}}
-  shoot(p){const dx=this.home.x-p.x,dy=this.home.y-p.y,dist=Phaser.Math.Clamp(Math.hypot(dx,dy),25,180),power=dist*4;this.shots--;this.flight=true;this.ball.body.setAllowGravity(true);this.ball.body.setVelocity(dx/dist*power,dy/dist*power);this.hud.setText(`BALLS ${this.shots} · SCORE ${this.score} · COMBO ${this.combo}`);}
+  shoot(p){const dx=this.home.x-p.x,dy=this.home.y-p.y,dist=Phaser.Math.Clamp(Math.hypot(dx,dy),25,180),power=dist*4;this.shots--;this.ballStack[this.shots]?.setVisible(false);const balls=document.querySelector('#balls');if(balls)balls.textContent=String(this.shots);this.flight=true;this.ball.body.setAllowGravity(true);this.ball.body.setVelocity(dx/dist*power,dy/dist*power);this.hud.setText(`BALLS ${this.shots} · SCORE ${this.score} · COMBO ${this.combo}`);}
   rimBounce(ball,rim){if(ball.body.velocity.y<0)return;ball.body.velocity.y*=-.65;ball.body.velocity.x*=.8;}
-  update(){if(!this.flight)return;this.ball.rotation+=this.ball.body.velocity.x*.003;for(const hoop of this.hoops){const crossed=this.ball.y>=hoop.y-4&&this.ball.y<=hoop.y+22&&this.ball.body.velocity.y>0&&Math.abs(this.ball.x-hoop.x)<28;if(crossed&&!this.ball.scoredThisFlight){this.ball.scoredThisFlight=true;this.score+=hoop.value;this.combo++;this.ball.setScale(1.18);this.hud.setText(`BALLS ${this.shots} · SCORE ${this.score} · COMBO ${this.combo}`);this.tweens.add({targets:this.ball,scale:1,duration:180});}}if(this.ball.y>590||this.ball.x<0||this.ball.x>800){this.resetBall();}}
+  update(){if(!this.flight)return;this.ball.rotation+=this.ball.body.velocity.x*.003;for(const hoop of this.hoops){const crossed=this.ball.y>=hoop.y-4&&this.ball.y<=hoop.y+22&&this.ball.body.velocity.y>0&&Math.abs(this.ball.x-hoop.x)<28;if(crossed&&!this.ball.scoredThisFlight){this.ball.scoredThisFlight=true;this.score+=hoop.value;this.combo++;const score=document.querySelector('#score');if(score)score.textContent=String(this.score);this.ball.setScale(1.18);this.hud.setText(`BALLS ${this.shots} · SCORE ${this.score} · COMBO ${this.combo}`);this.tweens.add({targets:this.ball,scale:1,duration:180});}}if(this.ball.y>590||this.ball.x<0||this.ball.x>800){this.resetBall();}}
   resetBall(){this.flight=false;this.ball.scoredThisFlight=false;this.ball.body.setAllowGravity(false);this.ball.body.setVelocity(0,0);this.ball.setPosition(this.home.x,this.home.y);if(!this.shots)this.finish();}
   finish(){if(this.score>=6){state.tokens++;ui.tokens.textContent=state.tokens}state.highScore=Math.max(state.highScore,this.score*100);save();this.time.delayedCall(700,()=>this.scene.start('World'));}
 }
